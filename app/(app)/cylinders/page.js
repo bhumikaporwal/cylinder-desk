@@ -1,0 +1,18 @@
+import { sql } from '@/lib/db';
+import { getUser } from '@/lib/auth';
+import { addCylinder, markFilled } from '@/app/actions';
+export default async function Cylinders({ searchParams }) {
+  const { e } = await searchParams, u = await getUser();
+  const rows = await sql`select c.id, c.serial, c.size, c.status, g.name gas from cylinders c join gas_types g on g.id=c.gas_type_id order by c.serial`;
+  const gas = u.role === 'admin' ? await sql`select id, name from gas_types order by name` : [];
+  return <><h1>Cylinders</h1>
+    {e && <div className="err">That serial number already exists.</div>}
+    {u.role === 'admin' && <details className="card"><summary>Add cylinder</summary><form action={addCylinder}>
+      <label>Serial number</label><input name="serial" required />
+      <label>Gas</label><select name="gas">{gas.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+      <label>Size</label><input name="size" defaultValue="Standard" />
+      <button>Add cylinder</button></form></details>}
+    {rows.length ? <div className="wrap"><table><thead><tr><th>Serial</th><th>Gas</th><th>Size</th><th>Status</th><th></th></tr></thead><tbody>
+      {rows.map(c => <tr key={c.id}><td>{c.serial}</td><td>{c.gas}</td><td>{c.size}</td><td><span className={'tag ' + c.status}>{{ out: 'With customer', filled: 'Filled', empty: 'Empty' }[c.status]}</span></td>
+        <td>{c.status === 'empty' && <form action={markFilled}><input type="hidden" name="id" value={c.id} /><button className="sm">Mark filled</button></form>}</td></tr>)}</tbody></table></div> : <p className="mute">No cylinders yet.{u.role === 'admin' ? ' Add one above.' : ' Ask an admin to add them.'}</p>}</>;
+}
