@@ -35,3 +35,4 @@ header nav a{padding:.45rem .8rem;border-radius:99px;background:#243442;white-sp
   summary{padding:.3rem 0;min-height:32px}
 }
 input.search{margin:.2rem 0 .6rem;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%235d6b77' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat .7rem center;padding-left:2.3rem}
+.acts{display:flex;gap:.5rem;justify-content:flex-end}.acts form{width:auto}

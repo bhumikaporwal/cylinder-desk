@@ -122,3 +122,40 @@ export async function deleteGasType(fd) {
   await sql`delete from gas_types where id=${id}`;
   redirect('/admin');
 }
+
+export async function editRental(fd) {
+  await requireUser();
+  const id = +fd.get('id'), back = '/return/' + id;
+  const [r] = await sql`select r.cylinder_id, r.returned_on, c.serial, g.gas_charge, g.first_period_days, g.first_period_rent, g.daily_rate from rentals r join cylinders c on c.id=r.cylinder_id join gas_types g on g.id=c.gas_type_id where r.id=${id}`;
+  if (!r) redirect('/');
+  const issued = String(fd.get('date')), ret = r.returned_on ? String(fd.get('returned')) : null;
+  if (ret && ret < issued) redirect(back + '?e=dates');
+  let cylId = r.cylinder_id;
+  if (!r.returned_on) {
+    const serial = String(fd.get('serial') || '').trim();
+    if (serial && serial.toLowerCase() !== r.serial.toLowerCase()) {
+      const [n] = await sql`select id from cylinders where lower(serial)=lower(${serial})`;
+      if (!n) redirect(back + '?e=nocyl');
+      const ok = await sql`update cylinders set status='out' where id=${n.id} and status='filled' returning id`;
+      if (!ok.length) redirect(back + '?e=busy');
+      await sql`update cylinders set status='filled' where id=${r.cylinder_id}`;
+      cylId = n.id;
+    }
+  }
+  await sql`update rentals set customer_id=${+fd.get('customer')}, issued_on=${issued}, cylinder_id=${cylId} where id=${id}`;
+  if (ret) {
+    const k = cost(r, issued, ret);
+    await sql`update rentals set returned_on=${ret}, days=${k.days}, gas_charge=${k.gas}, rent=${k.rent}, total=${k.total} where id=${id}`;
+  }
+  redirect(back);
+}
+export async function deleteCylinder(fd) {
+  await requireUser(true);
+  const id = +fd.get('id');
+  const [c] = await sql`select status from cylinders where id=${id}`;
+  if (!c) redirect('/cylinders');
+  if (c.status === 'out') redirect('/cylinders?e=out');
+  await sql`delete from rentals where cylinder_id=${id}`;
+  await sql`delete from cylinders where id=${id}`;
+  redirect('/cylinders');
+}
