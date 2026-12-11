@@ -1,3 +1,4 @@
+import Search from '@/components/Search';
 import Link from 'next/link';
 import { sql } from '@/lib/db';
 import { addCustomer } from '@/app/actions';
@@ -9,6 +10,6 @@ export default async function Customers() {
       <label>Phone</label><input name="phone" type="tel" />
       <label>Address / notes</label><textarea name="address" rows="2" />
       <button>Save customer</button></form></details>
-    {rows.length ? <div className="wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Cylinders held</th></tr></thead><tbody>
-      {rows.map(c => <tr key={c.id}><td><Link href={'/customers/' + c.id}>{c.name}</Link></td><td>{c.phone}</td><td>{c.held}</td></tr>)}</tbody></table></div> : <p className="mute">No customers yet. Add your first one above.</p>}</>;
+    {rows.length ? <><Search placeholder="Search name or phone" /><div className="wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Cylinders held</th></tr></thead><tbody>
+      {rows.map(c => <tr key={c.id}><td data-label="Name"><Link href={'/customers/' + c.id}>{c.name}</Link></td><td data-label="Phone">{c.phone}</td><td data-label="Cylinders held">{c.held}</td></tr>)}</tbody></table></div></> : <p className="mute">No customers yet. Add your first one above.</p>}</>;
 }

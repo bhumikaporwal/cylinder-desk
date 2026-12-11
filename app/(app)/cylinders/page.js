@@ -1,3 +1,4 @@
+import Search from '@/components/Search';
 import { sql } from '@/lib/db';
 import { getUser } from '@/lib/auth';
 import { addCylinder, markFilled } from '@/app/actions';
@@ -11,8 +12,9 @@ export default async function Cylinders({ searchParams }) {
       <label>Serial number</label><input name="serial" required />
       <label>Gas</label><select name="gas">{gas.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
       <label>Size</label><input name="size" defaultValue="Standard" />
+      <label>Status</label><select name="status"><option value="filled">Filled</option><option value="empty">Empty</option></select>
       <button>Add cylinder</button></form></details>}
-    {rows.length ? <div className="wrap"><table><thead><tr><th>Serial</th><th>Gas</th><th>Size</th><th>Status</th><th></th></tr></thead><tbody>
-      {rows.map(c => <tr key={c.id}><td>{c.serial}</td><td>{c.gas}</td><td>{c.size}</td><td><span className={'tag ' + c.status}>{{ out: 'With customer', filled: 'Filled', empty: 'Empty' }[c.status]}</span></td>
-        <td>{c.status === 'empty' && <form action={markFilled}><input type="hidden" name="id" value={c.id} /><button className="sm">Mark filled</button></form>}</td></tr>)}</tbody></table></div> : <p className="mute">No cylinders yet.{u.role === 'admin' ? ' Add one above.' : ' Ask an admin to add them.'}</p>}</>;
+    {rows.length ? <><Search placeholder="Search serial, gas or status" /><div className="wrap"><table><thead><tr><th>Serial</th><th>Gas</th><th>Size</th><th>Status</th><th></th></tr></thead><tbody>
+      {rows.map(c => <tr key={c.id}><td data-label="Serial">{c.serial}</td><td data-label="Gas">{c.gas}</td><td data-label="Size">{c.size}</td><td data-label="Status"><span className={'tag ' + c.status}>{{ out: 'With customer', filled: 'Filled', empty: 'Empty' }[c.status]}</span></td>
+        <td data-label="">{c.status === 'empty' && <form action={markFilled}><input type="hidden" name="id" value={c.id} /><button className="sm">Mark filled</button></form>}</td></tr>)}</tbody></table></div></> : <p className="mute">No cylinders yet.{u.role === 'admin' ? ' Add one above.' : ' Ask an admin to add them.'}</p>}</>;
 }

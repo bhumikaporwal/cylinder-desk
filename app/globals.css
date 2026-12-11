@@ -17,3 +17,21 @@ a{color:var(--accent)}:focus-visible{outline:3px solid #f0a35e;outline-offset:2p
 .err{background:#fbe9e0;border:1px solid #e3b79f;padding:.6rem;border-radius:5px;margin:.6rem 0}.mute{color:var(--mute)}
 .grid{display:grid;gap:0 .8rem;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.tag{padding:.1rem .5rem;border-radius:99px;font-size:.8rem;background:#e2e8ec}.tag.filled{background:#d5ede4}.tag.out{background:#f7dfd0}
 .login{max-width:340px;margin:12vh auto;padding:0 1rem}.bill td:last-child{text-align:right}.total td{font-weight:700;font-size:1.1rem}
+header b{order:1}header form{order:2;margin-left:auto}header nav{order:3;flex:1 1 100%;gap:.4rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
+header nav a{padding:.45rem .8rem;border-radius:99px;background:#243442;white-space:nowrap}header nav a:hover{background:#2f4456}
+@media (max-width:640px){
+  main{padding:.75rem}h1{font-size:1.25rem}
+  .stat{padding:.6rem}.stat b{font-size:1.9rem}.stat span{font-size:.8rem}
+  .wrap{background:transparent;border:0;overflow:visible}
+  table,tbody,tr,td{display:block;width:100%}thead{display:none}
+  tr{background:var(--card);border:1px solid var(--line);border-radius:6px;margin:0 0 .6rem;padding:.35rem .75rem}
+  td{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.4rem 0;border-bottom:1px solid #edf0f2;white-space:normal;text-align:right}
+  td:last-child{border-bottom:0}
+  td[data-label]:not([data-label=""])::before{content:attr(data-label);color:var(--mute);font-size:.85rem;text-align:left;flex:none}
+  td[data-label=""]{justify-content:flex-end;padding-top:.6rem}
+  .bill table,.bill tbody{display:table;width:100%}.bill tr{display:table-row;border:0;margin:0;padding:0}.bill td{display:table-cell;padding:.55rem .75rem;border-bottom:1px solid var(--line)}.bill td:first-child{text-align:left}.bill{background:var(--card);border:1px solid var(--line)}
+  button,.btn,select,input{min-height:44px}.btn.sm,button.sm{min-height:40px;padding:.4rem 1rem}button.ghost{min-height:36px}
+  td form{width:100%;justify-content:flex-end}td input{width:60%}
+  summary{padding:.3rem 0;min-height:32px}
+}
+input.search{margin:.2rem 0 .6rem;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%235d6b77' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat .7rem center;padding-left:2.3rem}

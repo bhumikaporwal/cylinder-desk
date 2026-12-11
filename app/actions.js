@@ -25,13 +25,25 @@ export async function addCustomer(fd) {
 }
 export async function issue(fd) {
   const u = await requireUser();
-  const cyl = +fd.get('cylinder'), cust = +fd.get('customer');
-  const ok = await sql`update cylinders set status='out' where id=${cyl} and status='filled' returning id`;
-  if (!ok.length) redirect('/issue?e=1');
-  await sql`insert into rentals(cylinder_id,customer_id,issued_on,issued_by) values(${cyl},${cust},${fd.get('date')},${u.id})`;
-  const [i] = await sql`select (select serial from cylinders where id=${cyl}) s, (select name from customers where id=${cust}) n`;
-  await log(u, 'Cylinder issued', `${i.s} to ${i.n} on ${fd.get('date')}`);
-  redirect('/customers/' + cust);
+  const serial = String(fd.get('serial') || '').trim(), name = String(fd.get('customer') || '').trim(), phone = String(fd.get('phone') || '').trim();
+  if (!serial || !name) redirect('/issue?e=missing');
+  // Customer: match an existing one by name or "name · phone"; otherwise create below.
+  const found = await sql`select id from customers where lower(name)=lower(${name}) or lower(name || case when coalesce(phone,'')<>'' then ' · ' || phone else '' end)=lower(${name})`;
+  if (found.length > 1) redirect('/issue?e=dup');
+  // Cylinder: use an existing filled one, or add a new filled one on the spot.
+  const [cy] = await sql`select id from cylinders where lower(serial)=lower(${serial})`;
+  let cylId;
+  if (cy) {
+    const ok = await sql`update cylinders set status='out' where id=${cy.id} and status='filled' returning id`;
+    if (!ok.length) redirect('/issue?e=busy');
+    cylId = cy.id;
+  } else {
+    const gasId = +fd.get('gas') || (await sql`select id from gas_types order by id limit 1`)[0]?.id;
+    [{ id: cylId }] = await sql`insert into cylinders(serial,gas_type_id,size,status) values(${serial},${gasId},'Standard','out') returning id`;
+  }
+  const custId = found.length ? found[0].id : (await sql`insert into customers(name,phone) values(${name},${phone}) returning id`)[0].id;
+  await sql`insert into rentals(cylinder_id,customer_id,issued_on,issued_by) values(${cylId},${custId},${fd.get('date')},${u.id})`;
+  redirect('/customers/' + custId);
 }
 export async function giveBack(fd) {
   const u = await requireUser(), id = +fd.get('id');
@@ -52,7 +64,7 @@ export async function markFilled(fd) {
 }
 export async function addCylinder(fd) {
   const u = await requireUser(true);
-  try { await sql`insert into cylinders(serial,gas_type_id,size) values(${String(fd.get('serial')).trim()},${+fd.get('gas')},${fd.get('size') || 'Standard'})`; }
+  try { await sql`insert into cylinders(serial,gas_type_id,size,status) values(${String(fd.get('serial')).trim()},${+fd.get('gas')},${fd.get('size') || 'Standard'},${fd.get('status') === 'empty' ? 'empty' : 'filled'})`; }
   catch { redirect('/cylinders?e=1'); }
   await log(u, 'Cylinder added', String(fd.get('serial')).trim());
   redirect('/cylinders');
@@ -81,5 +93,32 @@ export async function addGasType(fd) {
   const u = await requireUser(true);
   try { await sql`insert into gas_types(name) values(${String(fd.get('name')).trim()})`; } catch { redirect('/admin?e=1'); }
   await log(u, 'Gas type added', String(fd.get('name')).trim());
+  redirect('/admin');
+}
+
+export async function updateCustomer(fd) {
+  await requireUser();
+  const id = +fd.get('id');
+  await sql`update customers set name=${String(fd.get('name')).trim()}, phone=${fd.get('phone')}, address=${fd.get('address')} where id=${id}`;
+  redirect('/customers/' + id);
+}
+export async function deleteCustomer(fd) {
+  await requireUser(true);
+  const id = +fd.get('id');
+  const [{ n }] = await sql`select count(*)::int n from rentals where customer_id=${id} and returned_on is null`;
+  if (n) redirect('/customers/' + id + '?e=1');
+  await sql`delete from rentals where customer_id=${id}`;
+  await sql`delete from customers where id=${id}`;
+  redirect('/customers');
+}
+
+export async function deleteGasType(fd) {
+  await requireUser(true);
+  const id = +fd.get('id');
+  const [{ used }] = await sql`select count(*)::int used from cylinders where gas_type_id=${id}`;
+  if (used) redirect('/admin?e=inuse');
+  const [{ total }] = await sql`select count(*)::int total from gas_types`;
+  if (total <= 1) redirect('/admin?e=last');
+  await sql`delete from gas_types where id=${id}`;
   redirect('/admin');
 }
